@@ -1,16 +1,32 @@
 # CVF Converter
 
-Convert `.cvf` voice recordings to MP3.
+[![Tests](https://github.com/ssakkaya/cvf-converter/actions/workflows/test.yml/badge.svg)](https://github.com/ssakkaya/cvf-converter/actions/workflows/test.yml)
+[![Release](https://img.shields.io/github/v/release/ssakkaya/cvf-converter)](https://github.com/ssakkaya/cvf-converter/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Convert `.cvf` voice recordings from the Samsung SVR-S1330 "Voice Pen" to MP3 on Windows, macOS and Linux.
 
 CVF is the recording format used by the **Samsung SVR-S1330 "Voice Pen"** digital voice recorder. Modern media players generally cannot open these files. This tool converts them to standard MP3, with an optional clean-up mode that reduces noise and evens out quiet and loud passages.
 
-Everything runs on your own computer; your recordings are not uploaded anywhere.
+**Features**
+
+- Converts single files or a whole folder at once
+- Optional `--clean` mode for noisy or uneven recordings
+- Works offline after installation; your recordings are not uploaded anywhere
+- Never changes the original recordings or overwrites an existing MP3
+- Reports unsupported files instead of producing broken audio
+
+**Contents:** [Supported files](#supported-files) · [Installation](#installation) · [Usage](#usage) · [Clean-up mode](#clean-up-mode) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [CVF file format](#cvf-file-format) · [Limitations](#limitations)
 
 ## Supported files
 
 - `.cvf` recordings that start with the signature `COWONVF` and use 5.3 kbit/s audio.
 - Other recorders that produce files with the same signature may also work, but they have not been tested.
-- Recordings made with a different quality setting may be encoded differently. The converter reports an error and skips them instead of producing broken audio.
+- Recordings made with a different quality setting may be encoded differently. The converter reports an error and skips them.
+
+Copy the recordings from the recorder to your computer first. The converter works with files and does not connect to the recorder.
+
+To check a file yourself, open it in a text or hex editor: a supported file begins with the letters `COWONVF`. Other programs also use the `.cvf` extension for unrelated files, which this tool cannot convert.
 
 ## Installation
 
@@ -66,7 +82,68 @@ The steps for the assistant are in [AGENTS.md](AGENTS.md).
 
 ### Output
 
-The MP3 is written next to the source file; `--clean` adds ` - cleaned` to its name. Source files are never modified and existing MP3 files are never overwritten. Subfolders are not searched.
+The MP3 is written next to the source file:
+
+| Command | Input | Output | MP3 settings |
+|---|---|---|---|
+| `cvf2mp3` | `meeting.cvf` | `meeting.mp3` | 48 kbit/s, 16 kHz mono |
+| `cvf2mp3 --clean` | `meeting.cvf` | `meeting - cleaned.mp3` | 64 kbit/s, 16 kHz mono |
+
+One line is printed per file:
+
+```
+OK: meeting.mp3 (76.0 min)
+SKIPPED (already exists): interview.mp3
+ERROR: notes.cvf: different recording quality or encoding; not supported yet
+```
+
+The real output shows full paths when you pass a full path. The exit code is 1 if any file failed. Subfolders are not searched; pass each folder that contains recordings.
+
+### Updating and removing
+
+To update, run the `pip install` command from [Installation](#installation) again with `--upgrade` added after `install`. To remove the converter, delete the `.cvf-converter` folder in your home folder.
+
+## Clean-up mode
+
+`--clean` applies these steps, in order:
+
+1. Removes low rumble below about 120 Hz
+2. Reduces constant background hiss
+3. Lowers muddy frequencies and lifts those important for speech clarity
+4. Evens out quiet and loud passages
+5. Limits peaks to avoid distortion
+
+Results depend on the recording. Clean-up creates a separate file, so you can run both modes and keep the version that sounds better.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| `python` is not recognized (Windows) | Reinstall Python with **Add python.exe to PATH** ticked, then open a new PowerShell window. |
+| Installation reports that a different Python version is required | Run `python --version` (`python3 --version` on a Mac). Install Python 3.10 or newer, delete the `.cvf-converter` folder and install again. |
+| `not a supported .cvf file (COWONVF signature missing)` | The file comes from another program or is damaged. |
+| `different recording quality or encoding; not supported yet` | The recording does not use 5.3 kbit/s audio, or it is damaged. See [below](#a-file-does-not-convert). |
+| `the file contains no audio data` | The file has a header but no recording in it. |
+| `SKIPPED (already exists)` | Move, rename or delete the existing MP3, then run the command again. |
+| `No .cvf files in folder` | The recordings may be in a subfolder; pass that folder instead. |
+
+## FAQ
+
+**Why can't my media player open the file?**
+The audio uses G.723.1, a speech codec made for low-bandwidth telephony, behind a proprietary header that players do not recognize.
+
+**Why is the MP3 larger than the CVF?**
+CVF stores speech at only 5.3 kbit/s. MP3 needs a higher bitrate to avoid losing more quality. As an example, a 76-minute recording grows from 3 MB to about 27 MB, or 36 MB with `--clean`.
+
+**Can it recover the recording date?**
+No. In the recording examined, the header contained no date, title or other details. Check the file's name and modification date instead.
+
+**Can I get WAV instead of MP3?**
+Not with this tool. If you have FFmpeg installed, this works on macOS and Linux for supported files:
+
+```sh
+tail -c +81 recording.cvf | ffmpeg -f g723_1 -i - recording.wav
+```
 
 ## CVF file format
 
@@ -76,7 +153,10 @@ No official documentation was found. This description comes from examining one r
 |---|---|
 | 0–6 | `COWONVF` signature |
 | 8–11 | `02 1e 00 50`; meaning uncertain (`1e` may be the 30 ms frame length, `50` the 80-byte header size) |
+| 7, 12–79 | Zero in the recording examined |
 | 80 to end | Raw G.723.1, 5.3 kbit/s, 8 kHz mono, in 20-byte frames of 30 ms each |
+
+The lowest two bits of each frame's first byte give the G.723.1 frame type; `01` means 5.3 kbit/s. The converter checks every frame before it starts.
 
 Duration in seconds = (file size − 80) / 20 × 0.03
 
