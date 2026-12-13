@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cvf-converter"
+description = "Convert .cvf voice recordings from the Samsung SVR-S1330 Voice Pen to MP3"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = ["version", "dependencies"]
+
+[project.scripts]
+cvf2mp3 = "cvf2mp3:main"
+
+[project.urls]
+Homepage = "https://github.com/ssakkaya/cvf-converter"
+
+[tool.setuptools]
+py-modules = ["cvf2mp3"]
+
+[tool.setuptools.dynamic]
+version = { attr = "cvf2mp3.__version__" }
+dependencies = { file = ["requirements.txt"] }

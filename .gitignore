@@ -1,0 +1,14 @@
+# Recordings and output
+*.cvf
+*.CVF
+*.mp3
+*.part
+
+# Local notes
+docs/erisim-envanteri.md
+
+# Python
+__pycache__/
+.venv/
+*.egg-info/
+build/

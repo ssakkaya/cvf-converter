@@ -1,0 +1,29 @@
+name: Conversion problem
+description: A .cvf file does not convert or sounds wrong
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public. Do not attach private recordings.** A few seconds of test audio is enough."
+  - type: input
+    id: recorder
+    attributes:
+      label: Recorder model
+      placeholder: Samsung SVR-S1330
+    validations:
+      required: true
+  - type: input
+    id: quality
+    attributes:
+      label: Recording quality setting
+      description: As shown on the recorder, if known
+  - type: textarea
+    id: output
+    attributes:
+      label: Error message or description
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: Test recording
+      description: Optional. Zip a short, non-private .cvf file and drop it here.
