@@ -8,6 +8,10 @@ Convert `.cvf` voice recordings from the Samsung SVR-S1330 "Voice Pen" to MP3 on
 
 CVF is the recording format used by the **Samsung SVR-S1330 "Voice Pen"** digital voice recorder. Modern media players generally cannot open these files. This tool converts them to standard MP3, with an optional clean-up mode that reduces noise and evens out quiet and loud passages.
 
+[<img src="https://i.ytimg.com/vi/YN1hAnF7dUI/maxresdefault.jpg" alt="Video: how to convert Samsung Voice Pen .cvf files to MP3" width="560">](https://youtu.be/YN1hAnF7dUI)
+
+[Watch the 85-second walkthrough on YouTube](https://youtu.be/YN1hAnF7dUI) (English narration, English and Turkish subtitles).
+
 **Features**
 
 - Converts single files or a whole folder at once
