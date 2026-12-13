@@ -15,6 +15,7 @@ CVF is the recording format used by the **Samsung SVR-S1330 "Voice Pen"** digita
 - Works offline after installation; your recordings are not uploaded anywhere
 - Never changes the original recordings or overwrites an existing MP3
 - Reports unsupported files instead of producing broken audio
+- Replaces a few damaged spots with silence instead of giving up on the recording
 
 **Contents:** [Supported files](#supported-files) · [Installation](#installation) · [Usage](#usage) · [Clean-up mode](#clean-up-mode) · [Troubleshooting](#troubleshooting) · [FAQ](#faq) · [CVF file format](#cvf-file-format) · [Limitations](#limitations)
 
@@ -22,7 +23,7 @@ CVF is the recording format used by the **Samsung SVR-S1330 "Voice Pen"** digita
 
 - `.cvf` recordings that start with the signature `COWONVF` and use 5.3 kbit/s audio.
 - Other recorders that produce files with the same signature may also work, but they have not been tested.
-- Recordings made with a different quality setting may be encoded differently. The converter reports an error and skips them.
+- Recordings made with a different quality setting may be encoded differently. The converter reports an error and skips them, as it does with badly damaged files.
 
 Copy the recordings from the recorder to your computer first. The converter works with files and does not connect to the recorder.
 
@@ -68,9 +69,13 @@ On a Mac you can type the command followed by a space, then drag the file or fol
 
 ### Windows: drag and drop
 
-1. Download the source code from the [latest release](https://github.com/ssakkaya/cvf-converter/releases/latest) and extract it.
-2. In the extracted folder, run `python -m pip install -r requirements.txt` once.
+This does not need the installation commands above.
+
+1. Install [Python](https://www.python.org/downloads/) 3.10 or newer.
+2. Download the source code from the [latest release](https://github.com/ssakkaya/cvf-converter/releases/latest) and extract it.
 3. Drop `.cvf` files or a folder onto `Convert to MP3.bat`, or onto `Convert to MP3 (clean).bat` for clean-up.
+
+The first time, it sets itself up in the `.cvf-converter` folder in your home folder. This takes about a minute and needs an internet connection.
 
 ### With a coding assistant
 
@@ -93,15 +98,16 @@ One line is printed per file:
 
 ```
 OK: meeting.mp3 (76.0 min)
+OK: lecture.mp3 (12.0 min, 3 damaged frame(s) replaced with silence)
 SKIPPED (already exists): interview.mp3
 ERROR: notes.cvf: different recording quality or encoding; not supported yet
 ```
 
-The real output shows full paths when you pass a full path. The exit code is 1 if any file failed. Subfolders are not searched; pass each folder that contains recordings.
+Each damaged frame is 30 ms of audio. The real output shows full paths when you pass a full path. The exit code is 1 if any file failed. Subfolders are not searched; pass each folder that contains recordings.
 
 ### Updating and removing
 
-To update, run the `pip install` command from [Installation](#installation) again with `--upgrade` added after `install`. To remove the converter, delete the `.cvf-converter` folder in your home folder.
+To update, run the `pip install` command from [Installation](#installation) again with `--force-reinstall` added after `install`. To remove the converter, delete the `.cvf-converter` folder in your home folder.
 
 ## Clean-up mode
 
@@ -123,6 +129,10 @@ Results depend on the recording. Clean-up creates a separate file, so you can ru
 | Installation reports that a different Python version is required | Run `python --version` (`python3 --version` on a Mac). Install Python 3.10 or newer, delete the `.cvf-converter` folder and install again. |
 | `not a supported .cvf file (COWONVF signature missing)` | The file comes from another program or is damaged. |
 | `different recording quality or encoding; not supported yet` | The recording does not use 5.3 kbit/s audio, or it is damaged. See [below](#a-file-does-not-convert). |
+| `FFmpeg could not create the MP3` | The line above it gives the cause. Often the folder cannot be written to or the disk is full. |
+| A file with `&` or `^` in its name or folder fails when dropped (Windows) | Rename it, or use the command line with the path in quotes. |
+| `Python 3.10 or newer was not found` (Windows drag and drop) | Install Python, then drop the files again. |
+| `Setup failed` (Windows drag and drop) | Check the internet connection, then drop the files again. |
 | `the file contains no audio data` | The file has a header but no recording in it. |
 | `SKIPPED (already exists)` | Move, rename or delete the existing MP3, then run the command again. |
 | `No .cvf files in folder` | The recordings may be in a subfolder; pass that folder instead. |
@@ -136,7 +146,7 @@ The audio uses G.723.1, a speech codec made for low-bandwidth telephony, behind 
 CVF stores speech at only 5.3 kbit/s. MP3 needs a higher bitrate to avoid losing more quality. As an example, a 76-minute recording grows from 3 MB to about 27 MB, or 36 MB with `--clean`.
 
 **Can it recover the recording date?**
-No. In the recording examined, the header contained no date, title or other details. Check the file's name and modification date instead.
+No. In the recording examined, the header contained no date, title or other details. Check the file's name and modification date instead. The MP3 gets the same modification date as the recording.
 
 **Can I get WAV instead of MP3?**
 Not with this tool. If you have FFmpeg installed, this works on macOS and Linux for supported files:
@@ -156,7 +166,7 @@ No official documentation was found. This description comes from examining one r
 | 7, 12–79 | Zero in the recording examined |
 | 80 to end | Raw G.723.1, 5.3 kbit/s, 8 kHz mono, in 20-byte frames of 30 ms each |
 
-The lowest two bits of each frame's first byte give the G.723.1 frame type; `01` means 5.3 kbit/s. The converter checks every frame before it starts.
+The lowest two bits of each frame's first byte give the G.723.1 frame type; `01` means 5.3 kbit/s. The converter checks every frame before it starts. It replaces frames of any other type with silence, and rejects the file if they make up more than a quarter of it.
 
 Duration in seconds = (file size − 80) / 20 × 0.03
 

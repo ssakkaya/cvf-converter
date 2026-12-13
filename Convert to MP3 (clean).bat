@@ -1,4 +1,1 @@
-@echo off
-chcp 65001 >nul
-python "%~dp0cvf2mp3.py" --clean %*
-pause
+@call "%~dp0Convert to MP3.bat" --clean %*

@@ -23,10 +23,10 @@ This repository converts `.cvf` voice recordings (Samsung SVR-S1330) to MP3. It 
    ~/.cvf-converter/bin/cvf2mp3 "/path/to/recordings"
    ```
 
-   If the environment already exists, skip straight to the last command.
+   If the environment already exists, skip straight to the last command. To update it, run the install command with `--force-reinstall` added after `install`.
 3. Pass files or folders. Subfolders are not searched; pass each one that contains recordings.
 4. Add `--clean` only if the user asks for noise reduction or more even volume.
-5. Report the result for every file. Output lines start with `OK`, `SKIPPED` or `ERROR`; the exit code is 1 if any file failed.
+5. Report the result for every file. Output lines start with `OK`, `SKIPPED` or `ERROR`; the exit code is 1 if any file failed. If an `OK` line mentions damaged frames replaced with silence, tell the user.
 
 MP3 files are written next to the sources. Do not delete, move or upload the recordings: they may be private.
 
